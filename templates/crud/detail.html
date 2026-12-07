@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}{{ object }}{% endblock %}
+{% block content %}<div class="page-head"><h1>{{ object }}</h1>
+<div class="d-flex gap-2 flex-wrap">{% for a in actions %}<a class="btn btn-outline-secondary btn-sm" href="{% url a.1 object.pk %}">{{ a.0 }}</a> {% endfor %}
+{% if can_change %}<a class="btn btn-primary btn-sm" href="{% url crud.slug|add:'_update' object.pk %}">Editar</a>{% endif %}
+<a class="btn btn-outline-secondary btn-sm" href="{% url crud.slug|add:'_list' %}">Volver</a></div></div>
+<div class="card"><div class="card-body"><dl class="row mb-0">{% for label, c in items %}<dt class="col-sm-3">{{ label }}</dt><dd class="col-sm-9">{% if c.1 %}<span class="badge bg-{{ c.1 }}">{{ c.0 }}</span>{% else %}{{ c.0 }}{% endif %}</dd>{% endfor %}</dl></div></div>{% endblock %}

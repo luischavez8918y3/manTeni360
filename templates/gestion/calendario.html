@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Calendario{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Calendario de mantenimiento</h1><p class="sub cap">{{ primero|date:"F Y" }}</p></div>
+<div class="d-flex gap-2"><a class="btn btn-outline-secondary btn-sm" href="?mes={{ ant }}"><i class="bi bi-chevron-left"></i> Anterior</a> <a class="btn btn-primary btn-sm" href="{% url 'calendario' %}">Hoy</a> <a class="btn btn-outline-secondary btn-sm" href="?mes={{ sig }}">Siguiente <i class="bi bi-chevron-right"></i></a></div></div>
+<div class="leyenda"><span class="badge bg-info">Programado</span> <span class="badge bg-primary">Orden en curso</span> <span class="badge bg-success">Ejecutado</span> <span class="badge bg-danger">Vencido</span></div>
+<div class="card"><div class="table-responsive"><table class="table table-bordered cal mb-0"><thead><tr>{% for d in dias %}<th scope="col">{{ d }}</th>{% endfor %}</tr></thead><tbody>
+{% for sem in semanas %}<tr>{% for c in sem %}<td class="{% if c.fuera %}fuera{% endif %} {% if c.hoy %}hoy{% endif %}"><strong>{{ c.dia.day }}</strong>
+{% for e in c.ev %}<a class="badge bg-{{ e.cls }} text-decoration-none" href="{{ e.url }}">{{ e.txt }}</a>{% endfor %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>{% endblock %}

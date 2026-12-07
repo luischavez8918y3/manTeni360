@@ -1,0 +1,36 @@
+{% extends 'base.html' %}{% block title %}{{ t.codigo }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ t.codigo }} · {{ t.asunto }}</h1>
+  <div>{% if perms.gestion.change_ticket %}<a class="btn btn-sm btn-primary" href="{% url 'ticket_update' t.pk %}">Editar</a>{% endif %} <a class="btn btn-sm btn-outline-secondary" href="{% url 'ticket_list' %}">Volver</a></div>
+</div>
+<div class="row g-3">
+<div class="col-lg-8">
+  <div class="card mb-3"><div class="card-header">Datos de la solicitud</div><div class="card-body"><dl class="row mb-0">
+    <dt class="col-sm-4">Estado</dt><dd class="col-sm-8"><span class="badge bg-primary">{{ t.get_estado_display }}</span></dd>
+    <dt class="col-sm-4">Equipo / ambiente</dt><dd class="col-sm-8">{{ t.equipo|default:"—" }} · {{ t.ambiente|default:"—" }}</dd>
+    <dt class="col-sm-4">Tipo de falla</dt><dd class="col-sm-8">{{ t.get_tipo_falla_display }}</dd>
+    <dt class="col-sm-4">Impacto / prioridad</dt><dd class="col-sm-8">{{ t.get_impacto_display }} / {{ t.get_prioridad_display }}</dd>
+    <dt class="col-sm-4">Solicitante</dt><dd class="col-sm-8">{{ t.solicitante.get_full_name|default:t.solicitante.username }} · {{ t.fecha_registro|date:"d/m/Y H:i" }}</dd>
+    <dt class="col-sm-4">Descripción</dt><dd class="col-sm-8">{{ t.descripcion|linebreaksbr }}</dd>
+    {% if t.observacion_evaluacion %}<dt class="col-sm-4">Observación de evaluación</dt><dd class="col-sm-8">{{ t.observacion_evaluacion }}</dd>{% endif %}
+    {% if t.solucion %}<dt class="col-sm-4">Solución</dt><dd class="col-sm-8">{{ t.solucion }} ({{ t.get_resultado_display }})</dd>{% endif %}
+    {% if t.reaperturas %}<dt class="col-sm-4">Reaperturas</dt><dd class="col-sm-8">{{ t.reaperturas }}</dd>{% endif %}
+  </dl></div></div>
+  {% if ordenes %}<div class="card mb-3"><div class="card-header">Órdenes de trabajo</div><ul class="list-group list-group-flush">
+    {% for o in ordenes %}{% if perms.gestion.view_ordentrabajo %}<li class="list-group-item d-flex justify-content-between"><a href="{% url 'orden_detail' o.pk %}">{{ o.codigo }}</a><span>{{ o.tecnico|default:"Sin técnico" }} · {{ o.get_estado_display }}</span></li>{% endif %}{% endfor %}</ul></div>{% endif %}
+  <div class="card"><div class="card-header">Historial de cambios</div><ul class="list-group list-group-flush">
+    {% for h in historial %}<li class="list-group-item small"><strong>{{ h.fecha|date:"d/m/Y H:i" }}</strong> · {{ h.usuario_nombre }} · {{ h.get_accion_display }}<div class="text-secondary td-largo" title="{{ h.detalle }}">{{ h.detalle }}</div></li>
+    {% empty %}<li class="list-group-item text-secondary">Sin cambios registrados.</li>{% endfor %}</ul></div>
+</div>
+<div class="col-lg-4">
+{% if can_evaluar %}<div class="card mb-3"><div class="card-header">Evaluar solicitud</div><div class="card-body"><form method="post" action="{% url 'ticket_accion' t.pk 'evaluar' %}">{% csrf_token %}
+  <label class="form-label" for="id_decision">Decisión</label>{{ evaluar_form.decision }}<label class="form-label mt-2" for="id_observacion">Observación</label>{{ evaluar_form.observacion }}<button class="btn btn-primary mt-3 w-100">Registrar evaluación</button></form></div></div>{% endif %}
+{% if can_subsanar %}<div class="card mb-3"><div class="card-header">Subsanar observación</div><div class="card-body"><form method="post" action="{% url 'ticket_accion' t.pk 'subsanar' %}">{% csrf_token %}<label class="form-label" for="texto">Respuesta</label><textarea class="form-control" id="texto" name="texto" rows="3" required></textarea><button class="btn btn-primary mt-3 w-100">Enviar subsanación</button></form></div></div>{% endif %}
+{% if can_generar %}<div class="card mb-3"><div class="card-header">Generar orden de trabajo</div><div class="card-body"><form method="post" action="{% url 'ticket_accion' t.pk 'generar' %}">{% csrf_token %}
+  <label class="form-label" for="tecnico">Técnico</label><select class="form-select" id="tecnico" name="tecnico"><option value="">Asignar después</option>{% for tc in tecnicos %}<option value="{{ tc.pk }}">{{ tc }}</option>{% endfor %}</select>
+  <label class="form-label mt-2" for="fecha">Fecha programada</label><input class="form-control" type="date" id="fecha" name="fecha" value="{{ hoy|date:'Y-m-d' }}"><button class="btn btn-primary mt-3 w-100">Generar orden</button></form></div></div>{% endif %}
+{% if can_reabrir %}<div class="card mb-3"><div class="card-header">¿Persiste la falla?</div><div class="card-body"><form method="post" action="{% url 'ticket_accion' t.pk 'reabrir' %}">{% csrf_token %}<label class="form-label" for="motivo">Motivo</label><textarea class="form-control" id="motivo" name="motivo" rows="2" required></textarea><button class="btn btn-outline-danger mt-3 w-100">Reabrir ticket</button></form></div></div>{% endif %}
+{% if can_calificar %}<div class="card mb-3"><div class="card-header">Califique la atención</div><div class="card-body"><form method="post" action="{% url 'ticket_accion' t.pk 'calificar' %}">{% csrf_token %}<label class="form-label" for="calificacion">Calificación</label><select class="form-select" id="calificacion" name="calificacion"><option value="5">5 · Excelente</option><option value="4">4 · Buena</option><option value="3">3 · Regular</option><option value="2">2 · Deficiente</option><option value="1">1 · Muy mala</option></select><label class="form-label mt-2" for="comentario">Comentario</label><textarea class="form-control" id="comentario" name="comentario" rows="2"></textarea><button class="btn btn-primary mt-3 w-100">Enviar calificación</button></form></div></div>{% endif %}
+{% if t.satisfaccion %}<div class="card"><div class="card-body">Satisfacción: <strong>{{ t.satisfaccion.calificacion }}/5</strong></div></div>{% endif %}
+</div></div>{% endblock %}

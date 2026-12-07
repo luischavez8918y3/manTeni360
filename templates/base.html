@@ -1,0 +1,89 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#102747"><meta name="color-scheme" content="light"><meta name="description" content="Sistema institucional de mantenimiento preventivo y correctivo del IES Público Chancay.">
+<title>{% block title %}Panel{% endblock %} · ManteniTec 360</title>
+<link rel="icon" href="{% static 'img/logo.svg' %}">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="{% static 'css/app.css' %}" rel="stylesheet">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
+{% if user.is_authenticated %}
+{% with n=request.resolver_match.url_name %}
+<div class="app">
+<aside id="sidebar" class="sidebar" aria-label="Menú principal">
+  <div class="brand"><img src="{% static 'img/logo.svg' %}" alt="Logotipo de ManteniTec 360" width="42" height="42">
+    <div><strong>ManteniTec 360</strong><small>IES Público Chancay</small></div></div>
+  <nav>
+    <a class="nav-link {% if n == 'dashboard' %}activo{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+    {% if perms.gestion.view_ticket %}<div class="grupo">Solicitudes</div>
+    <a class="nav-link {% if 'ticket' in n %}activo{% endif %}" href="{% url 'ticket_list' %}"><i class="bi bi-ticket-detailed"></i> Tickets</a>
+    {% if perms.gestion.add_ticket %}<a class="nav-link {% if n == 'ticket_create' %}activo{% endif %}" href="{% url 'ticket_create' %}"><i class="bi bi-plus-circle"></i> Nueva solicitud</a>{% endif %}{% endif %}
+    {% if perms.gestion.view_ordentrabajo %}<div class="grupo">Mantenimiento</div>
+    <a class="nav-link {% if 'orden' in n %}activo{% endif %}" href="{% url 'orden_list' %}"><i class="bi bi-wrench-adjustable"></i> Órdenes de trabajo</a>{% endif %}
+    {% if perms.gestion.view_planmantenimiento %}
+    <a class="nav-link {% if 'plan' in n %}activo{% endif %}" href="{% url 'plan_list' %}"><i class="bi bi-arrow-repeat"></i> Plan preventivo</a>
+    <a class="nav-link {% if n == 'calendario' %}activo{% endif %}" href="{% url 'calendario' %}"><i class="bi bi-calendar3"></i> Calendario</a>{% endif %}
+    {% if perms.contactos.view_equipo %}<div class="grupo">Activos</div>
+    <a class="nav-link {% if 'equipo' in n %}activo{% endif %}" href="{% url 'equipo_list' %}"><i class="bi bi-pc-display"></i> Equipos</a>
+    {% if perms.contactos.view_ambiente %}<a class="nav-link {% if 'ambiente' in n %}activo{% endif %}" href="{% url 'ambiente_list' %}"><i class="bi bi-building"></i> Ambientes</a>{% endif %}
+    {% if perms.contactos.view_tecnico %}<a class="nav-link {% if 'tecnico' in n %}activo{% endif %}" href="{% url 'tecnico_list' %}"><i class="bi bi-person-gear"></i> Técnicos</a>{% endif %}{% endif %}
+    {% if perms.seguimiento.view_intervencion %}<div class="grupo">Seguimiento</div>
+    <a class="nav-link {% if n == 'recurrencia' %}activo{% endif %}" href="{% url 'recurrencia' %}"><i class="bi bi-exclamation-triangle"></i> Fallas recurrentes</a>{% endif %}
+    {% if perms.seguimiento.view_satisfaccion %}<a class="nav-link {% if 'satisfaccion' in n %}activo{% endif %}" href="{% url 'satisfaccion_list' %}"><i class="bi bi-emoji-smile"></i> Satisfacción</a>{% endif %}
+    {% if perms.gestion.ver_reportes %}<div class="grupo">Reportes</div>
+    <a class="nav-link {% if n == 'reportes' %}activo{% endif %}" href="{% url 'reportes' %}"><i class="bi bi-file-earmark-bar-graph"></i> PDF y Excel</a>{% endif %}
+    {% if perms.auth.view_user or perms.auditoria.view_auditlog %}<div class="grupo">Administración</div>{% endif %}
+    {% if perms.auth.view_user %}<a class="nav-link {% if 'usuario' in n %}activo{% endif %}" href="{% url 'usuario_list' %}"><i class="bi bi-people"></i> Usuarios y roles</a>{% endif %}
+    {% if perms.auditoria.view_auditlog %}<a class="nav-link {% if 'auditoria' in n %}activo{% endif %}" href="{% url 'auditoria_list' %}"><i class="bi bi-shield-check"></i> Auditoría</a>{% endif %}
+  </nav>
+  <a class="side-user text-decoration-none text-white" href="{% url 'perfil' %}" title="Mi perfil">
+    <span class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span>
+    <div><div class="nom">{{ user.get_full_name|default:user.username }}</div><small>Ver mi perfil</small></div>
+  </a>
+</aside>
+<div id="sb-overlay" aria-hidden="true"></div>
+<div class="main">
+  <header class="topbar">
+    <button id="menu-toggle" class="icon-btn d-lg-none" aria-controls="sidebar" aria-expanded="false" aria-label="Abrir o cerrar menú"><i class="bi bi-list"></i></button>
+    <div class="ctx d-none d-sm-flex"><b>Mantenimiento preventivo y correctivo</b><small class="cap">{% now "l, j \d\e F \d\e Y" %}</small></div>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <div class="dropdown">
+        <button class="icon-btn position-relative" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notificaciones ({{ notif_count|default:0 }} sin leer)"><i class="bi bi-bell"></i>
+          {% if notif_count %}<span class="notif-badge" aria-hidden="true">{{ notif_count }}</span>{% endif %}</button>
+        <div class="dropdown-menu dropdown-menu-end p-0" style="min-width:320px;max-width:92vw">
+          <div class="notif-head">Notificaciones</div>
+          {% for nt in notif_recent %}<a class="dropdown-item notif-item py-2 text-wrap rounded-0" href="{% url 'notificacion_abrir' nt.pk %}"><strong class="d-block small">{{ nt.titulo }}</strong><span class="small text-secondary">{{ nt.mensaje }}</span></a>
+          {% empty %}<span class="dropdown-item-text text-secondary small py-3 d-block text-center"><i class="bi bi-bell-slash d-block fs-4 mb-1"></i>No tiene avisos nuevos.</span>{% endfor %}
+          <a class="dropdown-item text-center small fw-bold py-2" href="{% url 'notificaciones' %}">Ver todas</a>
+        </div>
+      </div>
+      <div class="dropdown">
+        <button class="user-btn" data-bs-toggle="dropdown" aria-expanded="false"><span class="avatar" aria-hidden="true">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</span><span class="d-none d-md-inline">{{ user.get_full_name|default:user.username }}</span><i class="bi bi-chevron-down small d-none d-md-inline"></i></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" href="{% url 'perfil' %}"><i class="bi bi-person me-2"></i>Mi perfil</a></li>
+          <li><a class="dropdown-item" href="{% url 'cambiar_clave' %}"><i class="bi bi-key me-2"></i>Cambiar contraseña</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button></form></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+  <main id="contenido" class="content" tabindex="-1">
+    {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button></div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">ManteniTec 360 · IES Público Chancay · Datos personales tratados conforme a la Ley N.º 29733 de Protección de Datos Personales.</footer>
+</div></div>
+{% endwith %}
+{% else %}
+<main id="contenido">{% for m in messages %}<div class="alert alert-danger m-3" role="alert">{{ m }}</div>{% endfor %}{% block public %}{% endblock %}</main>
+{% endif %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="{% static 'js/app.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body></html>

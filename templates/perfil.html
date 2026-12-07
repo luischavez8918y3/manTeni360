@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block title %}Mi perfil{% endblock %}
+{% block content %}<div class="page-head"><h1>Mi perfil</h1></div>
+<div class="card form-wrap" style="max-width:640px"><div class="card-body"><form method="post">{% csrf_token %}
+{% for f in form %}<div class="mb-3"><label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>{% endfor %}
+<button class="btn btn-primary">Guardar cambios</button> <a class="btn btn-outline-primary" href="{% url 'cambiar_clave' %}">Cambiar contraseña</a></form></div></div>{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'base.html' %}{% block title %}{{ o.codigo }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ o.codigo }} <span class="badge bg-primary fs-6">{{ o.get_estado_display }}</span></h1>
+  <div><a class="btn btn-sm btn-outline-primary" href="{% url 'orden_pdf' o.pk %}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'orden_list' %}">Volver</a></div></div>
+<div class="row g-3"><div class="col-lg-8">
+<div class="card mb-3"><div class="card-header">Datos</div><div class="card-body"><dl class="row mb-0">
+ <dt class="col-sm-4">Tipo</dt><dd class="col-sm-8">{{ o.get_tipo_display }}</dd>
+ <dt class="col-sm-4">Equipo / ambiente</dt><dd class="col-sm-8">{{ o.equipo|default:"—" }} · {{ o.ambiente|default:"—" }}</dd>
+ <dt class="col-sm-4">Origen</dt><dd class="col-sm-8">{% if o.ticket %}Ticket <a href="{% url 'ticket_detail' o.ticket.pk %}">{{ o.ticket.codigo }}</a>{% elif o.plan %}Plan: {{ o.plan.nombre }}{% else %}Manual{% endif %}</dd>
+ <dt class="col-sm-4">Técnico</dt><dd class="col-sm-8">{{ o.tecnico|default:"Sin asignar" }}</dd>
+ <dt class="col-sm-4">Programada</dt><dd class="col-sm-8">{{ o.fecha_programada|date:"d/m/Y" }}</dd>
+ <dt class="col-sm-4">Inicio / fin</dt><dd class="col-sm-8">{{ o.fecha_inicio|date:"d/m/Y H:i"|default:"—" }} / {{ o.fecha_fin|date:"d/m/Y H:i"|default:"—" }}</dd>
+ {% if o.observaciones %}<dt class="col-sm-4">Observaciones</dt><dd class="col-sm-8">{{ o.observaciones|linebreaksbr }}</dd>{% endif %}
+ <dt class="col-sm-4">Diagnóstico</dt><dd class="col-sm-8">{{ o.diagnostico|default:"—"|linebreaksbr }}</dd>
+ <dt class="col-sm-4">Acciones recomendadas</dt><dd class="col-sm-8">{{ o.acciones_recomendadas|default:"—"|linebreaksbr }}</dd>
+ {% if o.solucion %}<dt class="col-sm-4">Solución</dt><dd class="col-sm-8">{{ o.solucion }} ({{ o.get_resultado_display }})</dd>{% endif %}
+ {% if o.validado_por %}<dt class="col-sm-4">Validada por</dt><dd class="col-sm-8">{{ o.validado_por }} · {{ o.fecha_validacion|date:"d/m/Y H:i" }}</dd>{% endif %}
+</dl></div></div>
+
+<div class="card mb-3"><div class="card-header d-flex justify-content-between">Intervenciones{% if editable and perms.seguimiento.add_intervencion %}<a class="btn btn-sm btn-primary" href="{% url 'orden_agregar' o.pk 'intervencion' %}">Agregar</a>{% endif %}</div>
+<ul class="list-group list-group-flush">{% for i in intervenciones %}<li class="list-group-item d-flex justify-content-between"><span><strong>{{ i.fecha|date:"d/m/Y" }}</strong> · {{ i.descripcion }} ({{ i.horas }} h)</span>
+ {% if editable and perms.seguimiento.delete_intervencion %}<form method="post" action="{% url 'orden_quitar' o.pk 'intervencion' i.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Quitar intervención">×</button></form>{% endif %}</li>{% empty %}<li class="list-group-item text-secondary">Sin intervenciones registradas.</li>{% endfor %}</ul></div>
+
+<div class="card mb-3"><div class="card-header d-flex justify-content-between">Repuestos y materiales{% if editable and perms.seguimiento.add_repuesto %}<a class="btn btn-sm btn-primary" href="{% url 'orden_agregar' o.pk 'repuesto' %}">Agregar</a>{% endif %}</div>
+<ul class="list-group list-group-flush">{% for r in repuestos %}<li class="list-group-item d-flex justify-content-between"><span>{{ r.nombre }} × {{ r.cantidad }}{% if can_costos %} · S/ {{ r.total|floatformat:2 }}{% endif %}</span>
+ {% if editable and perms.seguimiento.delete_repuesto %}<form method="post" action="{% url 'orden_quitar' o.pk 'repuesto' r.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Quitar repuesto">×</button></form>{% endif %}</li>{% empty %}<li class="list-group-item text-secondary">Sin repuestos.</li>{% endfor %}</ul></div>
+
+{% if can_costos %}<div class="card mb-3"><div class="card-header d-flex justify-content-between">Costos (total S/ {{ o.costo_total|floatformat:2 }}){% if editable and perms.seguimiento.add_costo %}<a class="btn btn-sm btn-primary" href="{% url 'orden_agregar' o.pk 'costo' %}">Agregar</a>{% endif %}</div>
+<ul class="list-group list-group-flush">{% for c in costos %}<li class="list-group-item d-flex justify-content-between"><span>{{ c.get_concepto_display }} · {{ c.descripcion }} · S/ {{ c.monto }}</span>
+ {% if editable and perms.seguimiento.delete_costo %}<form method="post" action="{% url 'orden_quitar' o.pk 'costo' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Quitar costo">×</button></form>{% endif %}</li>{% empty %}<li class="list-group-item text-secondary">Sin costos registrados.</li>{% endfor %}</ul></div>{% endif %}
+
+<div class="card mb-3"><div class="card-header d-flex justify-content-between">Evidencias (antes y después){% if editable and perms.seguimiento.add_evidencia %}<a class="btn btn-sm btn-primary" href="{% url 'orden_agregar' o.pk 'evidencia' %}">Adjuntar</a>{% endif %}</div>
+<ul class="list-group list-group-flush">{% for e in evidencias %}<li class="list-group-item d-flex justify-content-between"><span>{{ e.get_momento_display }} · <a href="{% url 'evidencia_archivo' e.pk %}" target="_blank" rel="noopener">{{ e.descripcion|default:"Ver archivo" }}</a></span>
+ {% if editable and perms.seguimiento.delete_evidencia %}<form method="post" action="{% url 'orden_quitar' o.pk 'evidencia' e.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" aria-label="Quitar evidencia">×</button></form>{% endif %}</li>{% empty %}<li class="list-group-item text-secondary">Sin evidencias.</li>{% endfor %}</ul></div>
+
+<div class="card"><div class="card-header">Historial de cambios</div><ul class="list-group list-group-flush">{% for h in historial %}<li class="list-group-item small"><strong>{{ h.fecha|date:"d/m/Y H:i" }}</strong> · {{ h.usuario_nombre }} · {{ h.get_accion_display }}<div class="text-secondary td-largo" title="{{ h.detalle }}">{{ h.detalle }}</div></li>{% empty %}<li class="list-group-item text-secondary">Sin cambios registrados.</li>{% endfor %}</ul></div>
+</div>
+<div class="col-lg-4">
+{% if can_asignar %}<div class="card mb-3"><div class="card-header">Asignar técnico</div><div class="card-body"><form method="post" action="{% url 'orden_accion' o.pk 'asignar' %}">{% csrf_token %}<label class="form-label" for="tecnico">Técnico</label><select class="form-select" id="tecnico" name="tecnico">{% for tc in tecnicos %}<option value="{{ tc.pk }}" {% if tc.pk == o.tecnico_id %}selected{% endif %}>{{ tc }}</option>{% endfor %}</select><button class="btn btn-primary mt-3 w-100">Asignar</button></form></div></div>{% endif %}
+{% if can_iniciar %}<form method="post" action="{% url 'orden_accion' o.pk 'iniciar' %}" class="mb-3">{% csrf_token %}<button class="btn btn-primary w-100">Iniciar trabajo</button></form>{% endif %}
+{% if can_diagnosticar %}<div class="card mb-3"><div class="card-header">Diagnóstico</div><div class="card-body"><form method="post" action="{% url 'orden_accion' o.pk 'diagnostico' %}">{% csrf_token %}<label class="form-label" for="diagnostico">Falla encontrada</label><textarea class="form-control" id="diagnostico" name="diagnostico" rows="3" required>{{ o.diagnostico }}</textarea><label class="form-label mt-2" for="acciones">Acciones recomendadas</label><textarea class="form-control" id="acciones" name="acciones" rows="2">{{ o.acciones_recomendadas }}</textarea><button class="btn btn-primary mt-3 w-100">Guardar diagnóstico</button></form></div></div>{% endif %}
+{% if can_ejecutar %}<form method="post" action="{% url 'orden_accion' o.pk 'ejecutar' %}" class="mb-3">{% csrf_token %}<button class="btn btn-success w-100">Finalizar atención</button></form>{% endif %}
+{% if can_validar %}<form method="post" action="{% url 'orden_accion' o.pk 'validar' %}" class="mb-3">{% csrf_token %}<button class="btn btn-success w-100">Confirmar atención realizada</button></form>{% endif %}
+{% if can_cerrar %}<div class="card mb-3"><div class="card-header">Cerrar orden</div><div class="card-body"><form method="post" action="{% url 'orden_accion' o.pk 'cerrar' %}">{% csrf_token %}<label class="form-label" for="id_solucion">Solución aplicada</label>{{ cerrar_form.solucion }}<label class="form-label mt-2" for="id_resultado">Resultado</label>{{ cerrar_form.resultado }}<button class="btn btn-primary mt-3 w-100">Cerrar orden</button></form></div></div>{% endif %}
+{% if perms.gestion.change_ordentrabajo and o.estado != 'CERRADA' %}<a class="btn btn-outline-secondary w-100" href="{% url 'orden_update' o.pk %}">Editar datos</a>{% endif %}
+</div></div>{% endblock %}

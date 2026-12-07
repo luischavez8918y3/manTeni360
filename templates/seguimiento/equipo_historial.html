@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block title %}Historial {{ eq.codigo_patrimonial }}{% endblock %}
+{% block content %}<div class="page-head"><h1>Historial de intervenciones · {{ eq }}</h1><a class="btn btn-sm btn-outline-secondary" href="{% url 'equipo_list' %}">Volver</a></div>
+{% for o in ordenes %}<div class="card mb-3"><div class="card-header d-flex justify-content-between"><span><a href="{% url 'orden_detail' o.pk %}">{{ o.codigo }}</a> · {{ o.get_tipo_display }} · {{ o.get_estado_display }}</span><span>{{ o.fecha_programada|date:"d/m/Y" }}</span></div>
+<div class="card-body"><p class="mb-1"><strong>Diagnóstico:</strong> {{ o.diagnostico|default:"—" }}</p>
+<ul class="mb-1">{% for i in o.intervenciones.all %}<li>{{ i.fecha|date:"d/m/Y" }} — {{ i.descripcion }}</li>{% empty %}<li class="text-secondary">Sin intervenciones.</li>{% endfor %}</ul>
+{% if ver_costos %}<small class="text-secondary">Costo total: S/ {{ o.costo_total|floatformat:2 }}</small>{% endif %}</div></div>
+{% empty %}<div class="alert alert-info">Este equipo aún no tiene órdenes de mantenimiento.</div>{% endfor %}{% endblock %}

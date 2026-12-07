@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% block title %}{% if titulo %}{{ titulo }}{% else %}{{ crud.title }}{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{% if titulo %}{{ titulo }}{% elif creating %}Nuevo registro · {{ crud.title }}{% else %}Editar · {{ crud.title }}{% endif %}</h1></div>
+{% if crud.help_text %}<p class="text-secondary">{{ crud.help_text }}</p>{% endif %}
+<div class="card form-wrap"><div class="card-body">
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+{% if form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<div class="row g-3">{% for f in form %}
+  <div class="col-md-{% if f.widget_type == 'textarea' or f.widget_type == 'checkboxselectmultiple' %}12{% else %}6{% endif %}">
+  {% if f.widget_type == 'checkbox' %}<div class="form-check mt-4">{{ f }} <label class="form-check-label" for="{{ f.id_for_label }}">{{ f.label }}</label></div>
+  {% else %}<label class="form-label" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>
+    {% if f.widget_type == 'checkboxselectmultiple' %}<div>{% for c in f %}<div class="form-check form-check-inline">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div>{% else %}{{ f }}{% endif %}{% endif %}
+  {% for e in f.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+  {% if f.help_text %}<div class="form-text">{{ f.help_text }}</div>{% endif %}</div>{% endfor %}</div>
+<div class="form-actions"><button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Guardar</button>
+<a class="btn btn-outline-secondary" href="{% if cancel_url %}{{ cancel_url }}{% else %}{% url crud.slug|add:'_list' %}{% endif %}">Cancelar</a></div>
+</form></div></div>{% endblock %}

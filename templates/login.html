@@ -1,0 +1,37 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}Ingresar{% endblock %}
+{% block public %}
+<div class="auth">
+  <section class="auth-panel plano" aria-hidden="true">
+    <div class="marca"><img src="{% static 'img/logo.svg' %}" alt="" width="46" height="46"><span>ManteniTec 360</span></div>
+    <div>
+      <h2>Cada falla, con su historia completa.</h2>
+      <p class="lead">Solicitudes, órdenes de trabajo y mantenimiento preventivo del instituto, con trazabilidad de principio a fin.</p>
+      <ul>
+        <li><i class="bi bi-ticket-detailed"></i>Tickets con prioridad y seguimiento</li>
+        <li><i class="bi bi-calendar-check"></i>Calendario de mantenimiento preventivo</li>
+        <li><i class="bi bi-clock-history"></i>Historial de intervenciones por equipo</li>
+      </ul>
+    </div>
+    <small>IES Público Chancay · Desarrollo de Sistemas de Información</small>
+  </section>
+  <section class="auth-form">
+    <div class="inner">
+      <div class="d-lg-none text-center mb-4"><img src="{% static 'img/logo.svg' %}" alt="Logotipo ManteniTec 360" width="56" height="56"></div>
+      <h1>Bienvenido</h1>
+      <p class="text-secondary mb-4">Ingrese con su usuario institucional.</p>
+      <form method="post" novalidate>{% csrf_token %}
+        {% if form.errors %}<div class="alert alert-danger" role="alert">Usuario o contraseña incorrectos.</div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="id_username">Usuario</label><input class="form-control" id="id_username" name="username" autocomplete="username" required autofocus></div>
+        <div class="mb-3"><label class="form-label" for="id_password">Contraseña</label>
+          <div class="pass-wrap"><input class="form-control" type="password" id="id_password" name="password" autocomplete="current-password" required>
+          <button type="button" data-toggle-pass="id_password" aria-label="Mostrar contraseña"><i class="bi bi-eye"></i></button></div></div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary w-100 py-2">Ingresar</button>
+      </form>
+      <p class="text-center mt-3 mb-0"><a href="{% url 'password_reset' %}">Olvidé mi contraseña</a></p>
+      <p class="text-center text-secondary small mt-4 mb-0">Datos tratados según la Ley N.º 29733.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

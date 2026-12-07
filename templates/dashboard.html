@@ -1,0 +1,65 @@
+{% extends 'base.html' %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="hero plano" aria-label="Resumen">
+  <div>
+    <h1>Hola, {{ user.first_name|default:user.username }}</h1>
+    <p class="meta">Estado del mantenimiento institucional al día de hoy.</p>
+    <div class="acc">
+      {% if perms.gestion.add_ticket %}<a class="btn btn-claro" href="{% url 'ticket_create' %}"><i class="bi bi-plus-lg me-1"></i>Nueva solicitud</a>{% endif %}
+      {% if perms.gestion.view_ticket %}<a class="btn btn-ghost" href="{% url 'ticket_list' %}"><i class="bi bi-ticket-detailed me-1"></i>Ver tickets</a>{% endif %}
+      {% if perms.gestion.view_planmantenimiento %}<a class="btn btn-ghost" href="{% url 'calendario' %}"><i class="bi bi-calendar3 me-1"></i>Calendario</a>{% endif %}
+    </div>
+  </div>
+  <div class="meter" role="group" aria-label="Solicitudes resueltas">
+    <div class="top"><span>Solicitudes resueltas</span><b>{{ d.porcentaje_resuelto }}%</b></div>
+    <div class="track"><span style="width:{{ d.porcentaje_resuelto }}%"></span></div>
+    <div class="top mt-2"><span>{{ d.resueltos }} de {{ d.solicitudes }}</span></div>
+  </div>
+</section>
+<div class="row g-3 mb-3" data-gsap="stagger">
+  <div class="col-6 col-xl-3"><div class="card kpi"><div class="ico"><i class="bi bi-inbox"></i></div><div><div class="num">{{ d.solicitudes }}</div><div class="lbl">Solicitudes</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi t-warn"><div class="ico"><i class="bi bi-hourglass-split"></i></div><div><div class="num">{{ d.pendientes }}</div><div class="lbl">Tickets pendientes</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi t-ok"><div class="ico"><i class="bi bi-check2-circle"></i></div><div><div class="num">{{ d.resueltos }}</div><div class="lbl">Tickets resueltos</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi"><div class="ico"><i class="bi bi-calendar-event"></i></div><div><div class="num">{{ d.programados }}</div><div class="lbl">Mantenimientos programados</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi t-ok"><div class="ico"><i class="bi bi-tools"></i></div><div><div class="num">{{ d.ejecutados }}</div><div class="lbl">Mantenimientos ejecutados</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card kpi"><div class="ico"><i class="bi bi-stopwatch"></i></div><div><div class="num">{% if d.tiempo_atencion is not None %}{{ d.tiempo_atencion }} h{% else %}—{% endif %}</div><div class="lbl">Tiempo medio de atención</div></div></div></div>
+  {% if d.costo_total is not None %}<div class="col-6 col-xl-3"><div class="card kpi"><div class="ico"><i class="bi bi-cash-coin"></i></div><div><div class="num">S/ {{ d.costo_total|floatformat:2 }}</div><div class="lbl">Costos de mantenimiento</div></div></div></div>{% endif %}
+  {% if d.recurrentes is not None %}<div class="col-6 col-xl-3"><div class="card kpi t-danger"><div class="ico"><i class="bi bi-exclamation-triangle"></i></div><div><div class="num">{{ d.recurrentes }}</div><div class="lbl"><a href="{% url 'recurrencia' %}">Equipos con fallas recurrentes</a></div></div></div></div>{% endif %}
+  <div class="col-6 col-xl-3"><div class="card kpi"><div class="ico"><i class="bi bi-emoji-smile"></i></div><div><div class="num">{% if d.satisfaccion %}{{ d.satisfaccion|floatformat:1 }}/5{% else %}—{% endif %}</div><div class="lbl">Satisfacción</div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100" data-gsap="reveal"><div class="card-header">Tickets por estado</div><div class="card-body"><div class="chart-box"><canvas id="c-estados" role="img" aria-label="Gráfico de tickets por estado"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100" data-gsap="reveal"><div class="card-header">Tickets por prioridad</div><div class="card-body"><div class="chart-box"><canvas id="c-prio" role="img" aria-label="Gráfico de tickets por prioridad"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100" data-gsap="reveal"><div class="card-header">Mantenimientos por mes</div><div class="card-body"><div class="chart-box"><canvas id="c-meses" role="img" aria-label="Mantenimientos programados y ejecutados por mes"></canvas></div></div></div></div>
+  {% if graficos.g_costos %}<div class="col-lg-4"><div class="card h-100" data-gsap="reveal"><div class="card-header">Costos por concepto (S/)</div><div class="card-body"><div class="chart-box"><canvas id="c-costos" role="img" aria-label="Costos por concepto"></canvas></div></div></div></div>{% endif %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card" data-gsap="reveal"><div class="card-header">Últimos tickets</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Código</th><th>Asunto</th><th>Estado</th></tr></thead><tbody>
+  {% for t in ultimos %}<tr><td><a href="{% url 'ticket_detail' t.pk %}">{{ t.codigo }}</a></td><td>{{ t.asunto }}</td><td><span class="badge bg-primary">{{ t.get_estado_display }}</span></td></tr>{% empty %}<tr><td colspan="3" class="vacio"><i class="bi bi-inbox"></i>Aún no hay tickets.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  {% if proximos %}<div class="col-lg-5"><div class="card" data-gsap="reveal"><div class="card-header">Próximos mantenimientos</div><ul class="list-group list-group-flush mini-lista">
+  {% for p in proximos %}<li class="list-group-item"><span>{{ p.nombre }}</span><span class="fecha-chip">{{ p.proxima_fecha|date:"d/m/Y" }}</span></li>{% endfor %}</ul></div></div>{% endif %}
+</div>
+{{ graficos|json_script:"datos-graficos" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const G = JSON.parse(document.getElementById('datos-graficos').textContent);
+Chart.defaults.font.family = "'Segoe UI',system-ui,sans-serif";
+Chart.defaults.font.weight = 600;
+Chart.defaults.color = '#566882';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.boxWidth = 8;
+Chart.defaults.plugins.tooltip.backgroundColor = '#102747';
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+const pal = ['#102747','#2f7fc1','#B9DCF2','#173557','#6aa8d8','#8aa1bd','#d9a441'];
+const rej = {grid:{color:'#edf1f6'},border:{display:false},beginAtZero:true,ticks:{precision:0}};
+const base = (extra) => Object.assign({responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}, extra||{});
+const mk = (id, type, labels, sets, opts) => { const el = document.getElementById(id); if (el) new Chart(el, {type, data:{labels, datasets:sets}, options:base(opts)}); };
+mk('c-estados','doughnut',Object.keys(G.g_estados),[{data:Object.values(G.g_estados),backgroundColor:pal,borderColor:'#fff',borderWidth:3}],{cutout:'66%'});
+mk('c-prio','bar',Object.keys(G.g_prioridad),[{label:'Tickets',data:Object.values(G.g_prioridad),backgroundColor:'#173557',borderRadius:8,maxBarThickness:46}],{scales:{y:rej,x:{grid:{display:false},border:{display:false}}},plugins:{legend:{display:false}}});
+mk('c-meses','bar',G.g_meses.labels,[{label:'Programados',data:G.g_meses.prog,backgroundColor:'#B9DCF2',borderRadius:6},{label:'Ejecutados',data:G.g_meses.ejec,backgroundColor:'#102747',borderRadius:6}],{scales:{y:rej,x:{grid:{display:false},border:{display:false}}}});
+if (G.g_costos) mk('c-costos','doughnut',Object.keys(G.g_costos),[{data:Object.values(G.g_costos),backgroundColor:pal,borderColor:'#fff',borderWidth:3}],{cutout:'55%'});
+</script>
+{% endblock %}

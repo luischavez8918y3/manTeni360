@@ -1,0 +1,14 @@
+[Unit]
+Description=ManteniTec 360 (Gunicorn)
+After=network.target mysql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/manteni360
+EnvironmentFile=/srv/manteni360/.env
+ExecStart=/srv/manteni360/venv/bin/gunicorn config.wsgi:application --workers 3 --bind unix:/run/manteni360.sock
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
